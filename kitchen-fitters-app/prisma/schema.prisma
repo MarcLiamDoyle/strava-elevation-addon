@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  CUSTOMER
+  FITTER
+  DESIGNER
+  PM
+}
+
+enum DocCategory {
+  DRAWING
+  APPLIANCE
+  FITTING_INSTRUCTIONS
+  CONTRACT
+  OTHER
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      Role
+  createdAt DateTime @default(now())
+
+  memberships   ProjectMember[]
+  dailyUpdates  DailyUpdate[]
+  documents     Document[]
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  status    String   @default("Scheduled")
+  createdAt DateTime @default(now())
+
+  members      ProjectMember[]
+  dailyUpdates DailyUpdate[]
+  documents    Document[]
+}
+
+model ProjectMember {
+  id        String  @id @default(cuid())
+  projectId String
+  userId    String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+}
+
+model DailyUpdate {
+  id        String   @id @default(cuid())
+  projectId String
+  authorId  String
+  body      String
+  statusTag String   @default("ON_TRACK")
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  photos  Photo[]
+}
+
+model Photo {
+  id            String      @id @default(cuid())
+  dailyUpdateId String
+  filePath      String
+  dailyUpdate   DailyUpdate @relation(fields: [dailyUpdateId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id            String      @id @default(cuid())
+  projectId     String
+  uploaderId    String
+  title         String
+  category      DocCategory
+  filePath      String?
+  externalUrl   String?
+  createdAt     DateTime    @default(now())
+
+  project          Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader         User       @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  linkedInstructions Document[] @relation("InstructionLink")
+  linkedFrom         Document[] @relation("InstructionLink")
+}

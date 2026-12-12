@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { loginAs } from "./actions";
 
@@ -9,6 +10,8 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 export default async function LoginPage() {
+  // Render per request; otherwise the user list is frozen at build time.
+  await connection();
   const users = await prisma.user.findMany({ orderBy: { role: "asc" } });
 
   return (
@@ -23,7 +26,7 @@ export default async function LoginPage() {
         <div className="space-y-2">
           {users.length === 0 && (
             <p className="text-sm text-gray-500">
-              No users yet. Run <code>npm run db:seed</code> to create demo
+              No users yet. Run <code>npm run setup</code> to create demo
               data.
             </p>
           )}

@@ -1,6 +1,7 @@
+import { formatDateTime } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/project-access";
-import { postDailyUpdate } from "./actions";
+import { DailyUpdateForm } from "./update-form";
 
 const STATUS_LABEL: Record<string, string> = {
   ON_TRACK: "On track",
@@ -30,40 +31,7 @@ export default async function ProjectUpdatesPage({
 
   return (
     <div className="max-w-2xl space-y-6">
-      {user.role === "FITTER" && (
-        <form
-          action={postDailyUpdate}
-          encType="multipart/form-data"
-          className="space-y-3 rounded-lg border border-gray-200 p-4"
-        >
-          <input type="hidden" name="projectId" value={id} />
-          <textarea
-            name="body"
-            required
-            rows={3}
-            placeholder="What happened on site today?"
-            className="w-full rounded-md border border-gray-300 p-2 text-sm"
-          />
-          <div className="flex items-center gap-3">
-            <select
-              name="statusTag"
-              defaultValue="ON_TRACK"
-              className="rounded-md border border-gray-300 p-2 text-sm"
-            >
-              <option value="ON_TRACK">On track</option>
-              <option value="DELAY">Delay</option>
-              <option value="ISSUE">Issue raised</option>
-            </select>
-            <input type="file" name="photos" accept="image/*" multiple className="text-sm" />
-          </div>
-          <button
-            type="submit"
-            className="rounded-md bg-black text-white px-4 py-2 text-sm hover:bg-gray-800"
-          >
-            Post update
-          </button>
-        </form>
-      )}
+      {user.role === "FITTER" && <DailyUpdateForm projectId={id} />}
 
       <div className="space-y-3">
         {updates.length === 0 && (
@@ -73,8 +41,7 @@ export default async function ProjectUpdatesPage({
           <div key={update.id} className="rounded-lg border border-gray-200 p-4">
             <div className="flex items-center justify-between text-xs text-gray-500">
               <span>
-                {update.author.name} &middot;{" "}
-                {update.createdAt.toLocaleString()}
+                {update.author.name} &middot; {formatDateTime(update.createdAt)}
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 ${STATUS_COLOR[update.statusTag] ?? ""}`}
@@ -86,9 +53,12 @@ export default async function ProjectUpdatesPage({
             {update.photos.length > 0 && (
               <div className="mt-3 flex gap-2 flex-wrap">
                 {update.photos.map((photo) => (
+                  // A plain <img> on purpose: next/image would fetch the file
+                  // without the viewer's cookie, and /files checks membership.
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={photo.id}
-                    src={`/files/${photo.filePath.replace(/^uploads\//, "")}`}
+                    src={`/files/photos/${photo.id}`}
                     alt=""
                     className="h-24 w-24 object-cover rounded-md border border-gray-200"
                   />

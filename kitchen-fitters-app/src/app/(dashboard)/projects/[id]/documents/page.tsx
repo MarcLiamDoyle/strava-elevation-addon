@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireProjectAccess } from "@/lib/project-access";
-import { uploadDocument } from "./actions";
+import { DocumentForm } from "./document-form";
 
 const CATEGORY_LABEL: Record<string, string> = {
   DRAWING: "Drawing",
@@ -24,67 +24,14 @@ export default async function ProjectDocumentsPage({
     include: { uploader: true, linkedInstructions: true },
   });
 
-  const linkableTargets = documents.filter(
-    (doc) => doc.category === "APPLIANCE"
-  );
+  const appliances = documents
+    .filter((doc) => doc.category === "APPLIANCE")
+    .map((doc) => ({ id: doc.id, title: doc.title }));
 
   return (
     <div className="max-w-2xl space-y-6">
       {user.role !== "CUSTOMER" && (
-        <form
-          action={uploadDocument}
-          encType="multipart/form-data"
-          className="space-y-3 rounded-lg border border-gray-200 p-4"
-        >
-          <input type="hidden" name="projectId" value={id} />
-          <input
-            name="title"
-            required
-            placeholder="Document title (e.g. Bosch Oven - Fitting Instructions)"
-            className="w-full rounded-md border border-gray-300 p-2 text-sm"
-          />
-          <div className="flex gap-3">
-            <select
-              name="category"
-              defaultValue="DRAWING"
-              className="rounded-md border border-gray-300 p-2 text-sm"
-            >
-              <option value="DRAWING">Drawing</option>
-              <option value="APPLIANCE">Appliance spec</option>
-              <option value="FITTING_INSTRUCTIONS">Fitting instructions</option>
-              <option value="CONTRACT">Contract / quote</option>
-              <option value="OTHER">Other</option>
-            </select>
-            {linkableTargets.length > 0 && (
-              <select
-                name="linkTo"
-                defaultValue=""
-                className="rounded-md border border-gray-300 p-2 text-sm"
-              >
-                <option value="">Not linked to an appliance</option>
-                {linkableTargets.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    Link to: {doc.title}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <input
-            name="externalUrl"
-            placeholder="External link (optional, e.g. manufacturer's PDF manual URL)"
-            className="w-full rounded-md border border-gray-300 p-2 text-sm"
-          />
-          <div className="flex items-center gap-3">
-            <input type="file" name="file" className="text-sm" />
-            <button
-              type="submit"
-              className="rounded-md bg-black text-white px-4 py-2 text-sm hover:bg-gray-800"
-            >
-              Add document
-            </button>
-          </div>
-        </form>
+        <DocumentForm projectId={id} appliances={appliances} />
       )}
 
       <div className="space-y-2">
@@ -104,7 +51,7 @@ export default async function ProjectDocumentsPage({
               <div className="flex gap-3 text-sm">
                 {doc.filePath && (
                   <a
-                    href={`/files/${doc.filePath.replace(/^uploads\//, "")}`}
+                    href={`/files/documents/${doc.id}`}
                     className="text-blue-600 hover:underline"
                   >
                     Open file
